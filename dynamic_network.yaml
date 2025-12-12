@@ -1,0 +1,56 @@
+SIM_CONTROL:
+  RANDOM_SEED: 123
+  SIM_DURATION: 1000
+  PACKET_ARRIVAL_RATE_LAMBDA: 0.5
+NETWORK_NODES:
+  Ingress:
+    TYPE: ENTRY
+    CAPACITY: 1
+    BUFFER_SIZE_K: 50
+    SERVICE_RATE_MU: 2.0
+    NEXT_HOP:
+    - Router-A
+    - Router-C
+  Router-A:
+    TYPE: ROUTER
+    CAPACITY: 4
+    BUFFER_SIZE_K: 20
+    SERVICE_RATE_MU: 1.5
+    NEXT_HOP:
+    - Router-B
+    - Server-1
+  Router-B:
+    TYPE: ROUTER
+    CAPACITY: 1
+    BUFFER_SIZE_K: 0
+    SERVICE_RATE_MU: 1.0e-06
+    NEXT_HOP:
+    - Server-1
+    - Router-D
+  Router-C:
+    TYPE: ROUTER
+    CAPACITY: 1
+    BUFFER_SIZE_K: 15
+    SERVICE_RATE_MU: 1.5
+    NEXT_HOP:
+    - Router-D
+  Router-D:
+    TYPE: ROUTER
+    CAPACITY: 1
+    BUFFER_SIZE_K: 8
+    SERVICE_RATE_MU: 1.5
+    NEXT_HOP:
+    - Server-1
+    - Server-2
+  Server-1:
+    TYPE: APPLICATION_SERVER
+    CAPACITY: 4
+    BUFFER_SIZE_K: 30
+    SERVICE_RATE_MU: 1.2
+    NEXT_HOP: []
+  Server-2:
+    TYPE: APPLICATION_SERVER
+    CAPACITY: 2
+    BUFFER_SIZE_K: 20
+    SERVICE_RATE_MU: 1.5
+    NEXT_HOP: []
