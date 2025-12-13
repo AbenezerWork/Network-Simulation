@@ -4,13 +4,8 @@ import numpy as np
 import yaml
 import pandas as pd
 
-# =========================================================================
-# 0. CONFIGURATION AND UTILITIES
-# =========================================================================
-
-
 class Packet:
-    """Class to track a packet's journey and metrics."""
+    """Track a packet's journey and metrics."""
 
     def __init__(self, name, arrival_time):
         self.name = name
@@ -18,11 +13,10 @@ class Packet:
         self.path = []
 
 
-# Global Result Trackers
 packet_delays = []
 packet_loss_count = 0
 packet_counter = 0
-network_nodes = {}  # Stores SimPy resources, parameters, and busy time tracking
+network_nodes = {}  # SimPy resources, parameters, busy-time tracking
 
 
 def load_config(file_path='dynamic_network.yaml'):
@@ -87,8 +81,6 @@ def packet_journey(env, packet, current_node_name):
     buffer_size = node_config['BUFFER_SIZE_K']
     service_rate = node_config['SERVICE_RATE_MU']
 
-    # 1. Check for Buffer Overflow (Packet Drop)
-    # The queue is full if requests waiting (resource.count - resource.capacity) >= buffer_size
     if resource.count >= buffer_size + resource.capacity:
         packet_loss_count += 1
         return
@@ -99,40 +91,26 @@ def packet_journey(env, packet, current_node_name):
     with resource.request() as req:
         yield req
 
-        # --- UTILIZATION MONITORING START ---
         service_start_time = env.now
-        # --- UTILIZATION MONITORING END ---
 
         # 3. Service Time
         service_time = random.expovariate(service_rate)
 
         yield env.timeout(service_time)
 
-        # --- UTILIZATION MONITORING START ---
         service_end_time = env.now
         time_in_use = service_end_time - service_start_time
-        # Accumulate the time this resource was busy
         node_data['busy_time'] += time_in_use
-        # --- UTILIZATION MONITORING END ---
 
         # 4. Service Complete and Routing
         next_hops = node_config.get('NEXT_HOP', [])
 
         if not next_hops:
-            # Reached the final destination
             total_delay = env.now - packet.arrival_time
             packet_delays.append(total_delay)
             return
-        else:
-            # Simple Routing: Choose the first destination listed
-            next_node_name = next_hops[0]
-            # Continue the journey to the next node immediately
-            env.process(packet_journey(env, packet, next_node_name))
-
-# =========================================================================
-# 2. PACKET GENERATOR PROCESS
-# =========================================================================
-
+        next_node_name = next_hops[0]
+        env.process(packet_journey(env, packet, next_node_name))
 
 def packet_generator(env, start_node_name, arrival_rate_lambda):
     """

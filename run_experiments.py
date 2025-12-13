@@ -8,11 +8,8 @@ import sys
 from datetime import datetime
 import argparse
 
-# --- Configuration for Experiments ---
 CONFIG_FILE = 'dynamic_network.yaml'
-# Base reports directory; each run will create a timestamped subfolder
 REPORTS_BASE = 'reports'
-# Default run directory (can be overridden via CLI)
 RUN_TIMESTAMP = datetime.now().strftime('%Y%m%d_%H%M%S')
 REPORT_DIR = os.path.join(REPORTS_BASE, RUN_TIMESTAMP)
 RESULTS_DIR = os.path.join(REPORT_DIR, 'results')
@@ -21,20 +18,13 @@ OUTPUT_SUMMARY_FILE = os.path.join(REPORT_DIR, 'experiment_summary.csv')
 BASE_LAMBDA = 0.5  # Starting point for load test
 CRITICAL_LAMBDA = 0.8  # Target load for bottleneck tests
 
-# Base parameters from the YAML placeholder for easy modification
 ROUTER_B_MU_BASE = 0.7
 ROUTER_B_K_BASE = 5
 ROUTER_B_MU_FAST = 1.2
 ROUTER_B_K_LARGE = 20
 
-# --- Function to Update and Save YAML ---
-
-
 def update_yaml_config(new_params):
-    """
-    Loads, updates, and saves the YAML configuration file for the next run.
-    """
-    # Try loading existing config; if missing or invalid, create a default one
+    """Load, update, and save the YAML config for the next run."""
     try:
         with open(CONFIG_FILE, 'r') as f:
             config = yaml.safe_load(f)
@@ -42,7 +32,6 @@ def update_yaml_config(new_params):
         config = None
 
     if not config or 'SIM_CONTROL' not in config or 'NETWORK_NODES' not in config:
-        # create a reasonable default config to work from
         config = {
             'SIM_CONTROL': {
                 'RANDOM_SEED': 42,
@@ -74,40 +63,32 @@ def update_yaml_config(new_params):
             }
         }
 
-    # Helper to convert numpy scalar types to native Python types
     def _to_py(v):
         try:
             return v.item()
         except Exception:
             return v
 
-    # Update general control parameters
     control = config.setdefault('SIM_CONTROL', {})
     lam_val = new_params.get('lambda', control.get('PACKET_ARRIVAL_RATE_LAMBDA', BASE_LAMBDA))
     control['PACKET_ARRIVAL_RATE_LAMBDA'] = float(_to_py(lam_val))
 
-    # Update specific node parameters
-    # Specific convenience keys for Router-B (legacy support)
     if 'Router-B' in config['NETWORK_NODES']:
         router_b = config['NETWORK_NODES']['Router-B']
         if 'mu_b' in new_params or 'k_b' in new_params:
             mu_val = new_params.get('mu_b', router_b.get('SERVICE_RATE_MU'))
             k_val = new_params.get('k_b', router_b.get('BUFFER_SIZE_K'))
             router_b['SERVICE_RATE_MU'] = float(_to_py(mu_val))
-            # buffer size should be int
             try:
                 router_b['BUFFER_SIZE_K'] = int(_to_py(k_val))
             except Exception:
                 router_b['BUFFER_SIZE_K'] = router_b.get('BUFFER_SIZE_K', ROUTER_B_K_BASE)
 
-    # Generic node overrides: allow arbitrary node-level parameter updates
     node_overrides = new_params.get('node_overrides', {})
     for node_name, params in node_overrides.items():
         if node_name not in config['NETWORK_NODES']:
-            # create node if missing
             config['NETWORK_NODES'][node_name] = {}
         for pkey, pval in params.items():
-            # coerce numeric types where appropriate
             if isinstance(pval, (int, float, np.floating, np.integer)):
                 try:
                     config['NETWORK_NODES'][node_name][pkey] = pval.item() if hasattr(pval, 'item') else pval
@@ -119,26 +100,17 @@ def update_yaml_config(new_params):
     with open(CONFIG_FILE, 'w') as f:
         yaml.safe_dump(config, f, sort_keys=False)
 
-# --- Function to Run Simulation and Get Results ---
-
-
 def run_and_collect_results(experiment_name, lambda_val, mu_b, k_b):
-    """
-    Runs the main simulation script as a subprocess, collects the results from 
-    the printed output, and returns a dictionary of metrics.
-    """
+    """Run simulation subprocess and return metrics for a single experiment."""
     print(
         f"\n--- Running: {experiment_name} (Lambda={lambda_val:.2f}, Mu_B={mu_b}, K_B={k_b}) ---")
 
-    # Update config file before running
     update_yaml_config({
         'lambda': lambda_val,
         'mu_b': mu_b,
         'k_b': k_b
     })
 
-    # Run the simulation script and collect real JSON results
-    # ensure reports/results directory exists
     os.makedirs(RESULTS_DIR, exist_ok=True)
     sim_output_file = os.path.join(RESULTS_DIR, f"results_{experiment_name}_{lambda_val:.2f}_{mu_b}_{k_b}.json")
 
@@ -149,11 +121,9 @@ def run_and_collect_results(experiment_name, lambda_val, mu_b, k_b):
             '--output', sim_output_file
         ], capture_output=True, text=True, check=True)
 
-        # Load JSON results
         with open(sim_output_file, 'r') as jf:
             sim_results = json.load(jf)
 
-        # Map simulator JSON to expected fields for the summary
         avg_delay = sim_results.get('average_delay', None)
         loss_rate = sim_results.get('loss_rate', None)
         util_b = sim_results.get('utilizations', {}).get('Router-B', None)
@@ -175,7 +145,6 @@ def run_and_collect_results(experiment_name, lambda_val, mu_b, k_b):
     except Exception as e:
         print(f"Failed to load simulation results ({e}). Falling back to simulated data.")
 
-    # Fallback simulated data (keeps previous demonstrations working)
     delay = 1.0 + (lambda_val / (1.0 - lambda_val / 0.7)) * 0.5  # Exponential trend
     loss = max(0, (lambda_val - 0.9) * 0.1) if lambda_val > 0.9 else 0
     if mu_b and mu_b > 0:

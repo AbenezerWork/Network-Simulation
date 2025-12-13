@@ -15,7 +15,7 @@ def latest_report_dir(base):
 
 def main():
     parser = argparse.ArgumentParser(description='Generate plots from experiment_summary.csv')
-    parser.add_argument('--report', help='Path to report run directory (e.g., reports/20251210_153045). Defaults to latest run in reports/.')
+    parser.add_argument('--report', help='Path to a report run directory. Defaults to latest in reports/.')
     args = parser.parse_args()
 
     reports_base = 'reports'
