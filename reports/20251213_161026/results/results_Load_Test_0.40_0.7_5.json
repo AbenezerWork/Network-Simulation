@@ -1,0 +1,18 @@
+{
+  "total_packets": 408,
+  "lost_packets": 0,
+  "served_packets": 408,
+  "average_delay": 6.471819722963764,
+  "loss_rate": 0.0,
+  "utilizations": {
+    "Ingress": 0.19029450153455438,
+    "Router-A": 0.06542049558412401,
+    "Router-B": 0.6043798337845595,
+    "Router-C": 0.0,
+    "Router-D": 0.0,
+    "Server-1": 0.08034195464222144,
+    "Server-2": 0.0
+  },
+  "sim_duration": 1000,
+  "random_seed": 123
+}
