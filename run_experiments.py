@@ -6,12 +6,13 @@ import pandas as pd
 import json
 import sys
 from datetime import datetime
+import argparse
 
 # --- Configuration for Experiments ---
 CONFIG_FILE = 'dynamic_network.yaml'
 # Base reports directory; each run will create a timestamped subfolder
 REPORTS_BASE = 'reports'
-# Create a timestamped directory for this run
+# Default run directory (can be overridden via CLI)
 RUN_TIMESTAMP = datetime.now().strftime('%Y%m%d_%H%M%S')
 REPORT_DIR = os.path.join(REPORTS_BASE, RUN_TIMESTAMP)
 RESULTS_DIR = os.path.join(REPORT_DIR, 'results')
@@ -199,6 +200,16 @@ def run_and_collect_results(experiment_name, lambda_val, mu_b, k_b):
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description='Run network experiments and collect results')
+    parser.add_argument('--run-dir', help='Optional report run directory name (under reports/)')
+    args = parser.parse_args()
+
+    # Override report directories if provided
+    if args.run_dir:
+        REPORT_DIR = os.path.join(REPORTS_BASE, args.run_dir)
+        RESULTS_DIR = os.path.join(REPORT_DIR, 'results')
+        PLOTS_DIR = os.path.join(REPORT_DIR, 'plots')
+        OUTPUT_SUMMARY_FILE = os.path.join(REPORT_DIR, 'experiment_summary.csv')
     all_results = []
 
     # Ensure report directories exist
